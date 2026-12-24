@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salary and bonus calculator</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: light-dark(#eef1f0, #141918);
+      --card: light-dark(#ffffff, #1e2524);
+      --text: light-dark(#1b2422, #e8eeec);
+      --line: light-dark(#7d8a87, #7f8d89);
+      --accent: light-dark(#0b6655, #6fd0ba);
+      --error: light-dark(#b3261e, #ffb4ab);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: var(--page);
+      color: var(--text);
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    form {
+      width: 100%;
+      max-width: 400px;
+      padding: 28px;
+      background: var(--card);
+      border-radius: 10px;
+    }
+    h1 { margin: 0 0 20px; font-size: 1.375rem; line-height: 1.25; }
+    label { display: block; margin-bottom: 4px; font-weight: 600; }
+    .amount { position: relative; }
+    .amount span { position: absolute; left: 12px; top: 10px; }
+    input {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px 0 28px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+    input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    input[aria-invalid="true"] { border-color: var(--error); }
+    .error { min-height: 24px; margin: 2px 0 6px; color: var(--error); font-size: 0.875rem; }
+    .total {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+    .total label { margin: 0; }
+    output {
+      color: var(--accent);
+      font-size: 1.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body>
+  <form id="calculator" novalidate>
+    <h1>Salary and bonus calculator</h1>
+
+    <label for="salary">Salary</label>
+    <div class="amount">
+      <span aria-hidden="true">$</span>
+      <input id="salary" inputmode="decimal" autocomplete="off" aria-describedby="salary-error">
+    </div>
+    <p class="error" id="salary-error"></p>
+
+    <label for="bonus">Bonus</label>
+    <div class="amount">
+      <span aria-hidden="true">$</span>
+      <input id="bonus" inputmode="decimal" autocomplete="off" aria-describedby="bonus-error">
+    </div>
+    <p class="error" id="bonus-error"></p>
+
+    <div class="total">
+      <label for="total">Total</label>
+      <output id="total" for="salary bonus">$0.00</output>
+    </div>
+  </form>
+
+  <script>
+    const form = document.getElementById('calculator');
+    const inputs = [document.getElementById('salary'), document.getElementById('bonus')];
+    const total = document.getElementById('total');
+    const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+    // Returns whole cents, so decimals add up exactly. Blank counts as zero;
+    // anything that isn't a plain, non-negative amount returns null.
+    function parseCents(text) {
+      const cleaned = text.replace(/[$,\s]/g, '');
+      if (cleaned === '') return 0;
+      if (!/^(\d{1,12}(\.\d{0,2})?|\.\d{1,2})$/.test(cleaned)) return null;
+      return Math.round(Number(cleaned) * 100);
+    }
+
+    function update() {
+      const amounts = inputs.map((input) => {
+        const cents = parseCents(input.value);
+        const invalid = cents === null;
+        input.setAttribute('aria-invalid', String(invalid));
+        document.getElementById(`${input.id}-error`).textContent =
+          invalid ? 'Enter an amount like 50,000 or 1250.50.' : '';
+        return cents;
+      });
+      total.textContent = amounts.includes(null)
+        ? '—'
+        : currency.format((amounts[0] + amounts[1]) / 100);
+    }
+
+    form.addEventListener('input', update);
+    form.addEventListener('submit', (event) => event.preventDefault());
+    update(); // Browsers may restore earlier values on reload.
+  </script>
+</body>
+</html>
